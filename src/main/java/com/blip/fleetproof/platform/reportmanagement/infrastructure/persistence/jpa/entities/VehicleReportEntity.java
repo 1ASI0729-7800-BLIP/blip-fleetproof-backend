@@ -14,9 +14,9 @@ public class VehicleReportEntity extends AuditableAbstractPersistenceEntity {
     @Column(nullable = false) private Long userId;
     @Column(nullable = false) private Long vehicleId;
     @Column(nullable = false) private String plate;
-    @Column(nullable = false) private String occurredAt;
+    @Column(nullable = false, length = 64) private String occurredAt;
     @Column(nullable = false) private Integer version;
     @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String sourcesJson = "[]";
 }
