@@ -1,6 +1,7 @@
 package com.blip.fleetproof.platform.subscriptionManagement.interfaces.rest;
 
-import com.blip.fleetproof.platform.subscriptionManagement.domain.model.queries.GetAllSubscriptionsQuery;
+import com.blip.fleetproof.platform.shared.interfaces.rest.security.RequestIdentity;
+import jakarta.servlet.http.HttpServletRequest;
 import com.blip.fleetproof.platform.subscriptionManagement.domain.model.queries.GetSubscriptionByIdQuery;
 import com.blip.fleetproof.platform.subscriptionManagement.domain.model.queries.GetSubscriptionsByUserIdQuery;
 import com.blip.fleetproof.platform.subscriptionManagement.domain.services.SubscriptionCommandService;
@@ -45,17 +46,19 @@ public class SubscriptionsController {
 
     @GetMapping
     @Operation(summary = "List subscriptions, optionally filtered by userId")
-    public List<SubscriptionResource> getSubscriptions(@RequestParam(required = false) Long userId) {
-        var subscriptions = userId == null
-                ? subscriptionQueryService.handle(new GetAllSubscriptionsQuery())
-                : subscriptionQueryService.handle(new GetSubscriptionsByUserIdQuery(userId));
+    public List<SubscriptionResource> getSubscriptions(@RequestParam(required = false) Long userId,
+                                                        HttpServletRequest request) {
+        var subscriptions = subscriptionQueryService.handle(
+                new GetSubscriptionsByUserIdQuery(RequestIdentity.userId(request)));
         return subscriptions.stream().map(SubscriptionResourceFromEntityAssembler::toResourceFromEntity).toList();
     }
 
     @GetMapping("/{subscriptionId}")
     @Operation(summary = "Get a subscription by id")
-    public ResponseEntity<SubscriptionResource> getSubscriptionById(@PathVariable Long subscriptionId) {
+    public ResponseEntity<SubscriptionResource> getSubscriptionById(@PathVariable Long subscriptionId,
+                                                                     HttpServletRequest request) {
         return subscriptionQueryService.handle(new GetSubscriptionByIdQuery(subscriptionId))
+                .filter(item -> item.getUserId().equals(RequestIdentity.userId(request)))
                 .map(SubscriptionResourceFromEntityAssembler::toResourceFromEntity)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -63,7 +66,9 @@ public class SubscriptionsController {
 
     @PostMapping
     @Operation(summary = "Create a subscription")
-    public ResponseEntity<SubscriptionResource> createSubscription(@RequestBody CreateSubscriptionResource resource) {
+    public ResponseEntity<SubscriptionResource> createSubscription(@RequestBody CreateSubscriptionResource resource,
+                                                                    HttpServletRequest request) {
+        RequestIdentity.requireOwner(request, resource.userId());
         var command = CreateSubscriptionCommandFromResourceAssembler.toCommandFromResource(resource);
         var subscription = subscriptionCommandService.handle(command);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -73,7 +78,12 @@ public class SubscriptionsController {
     @PutMapping("/{subscriptionId}")
     @Operation(summary = "Update a subscription, e.g. activate a new plan")
     public ResponseEntity<SubscriptionResource> updateSubscription(@PathVariable Long subscriptionId,
-                                                                   @RequestBody UpdateSubscriptionResource resource) {
+                                                                   @RequestBody UpdateSubscriptionResource resource,
+                                                                   HttpServletRequest request) {
+        RequestIdentity.requireOwner(request, resource.userId());
+        var existing = subscriptionQueryService.handle(new GetSubscriptionByIdQuery(subscriptionId));
+        if (existing.isEmpty() || !existing.get().getUserId().equals(RequestIdentity.userId(request)))
+            return ResponseEntity.notFound().build();
         var command = UpdateSubscriptionCommandFromResourceAssembler.toCommandFromResource(subscriptionId, resource);
         return subscriptionCommandService.handle(command)
                 .map(SubscriptionResourceFromEntityAssembler::toResourceFromEntity)
