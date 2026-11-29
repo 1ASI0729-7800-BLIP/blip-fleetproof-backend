@@ -8,6 +8,6 @@ public record CreateUserResource(
         @NotBlank @Email String email,
         String organization,
         String accountType,
-        @NotBlank String passwordHash
+        @NotBlank String password
 ) {
 }

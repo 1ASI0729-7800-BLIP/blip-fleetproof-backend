@@ -15,6 +15,10 @@ public class ResolutionCaseApplicationService {
     @Transactional(readOnly = true) public List<ResolutionCase> findAll(Long userId) {
         return (userId == null ? repository.findAll() : repository.findAllByUserId(userId)).stream().map(this::domain).toList();
     }
+    @Transactional(readOnly = true) public ResolutionCase findById(Long id) {
+        return repository.findById(id).map(this::domain)
+                .orElseThrow(() -> new NoSuchElementException("Case not found"));
+    }
     @Transactional public ResolutionCase create(ResolutionCase value) { return domain(repository.save(copy(value, new ResolutionCaseEntity()))); }
     @Transactional public ResolutionCase update(Long id, ResolutionCase value) {
         var entity = repository.findById(id).orElseThrow(() -> new NoSuchElementException("Case not found"));

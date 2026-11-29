@@ -17,7 +17,7 @@ public class Vehicle extends AbstractDomainAggregateRoot<Vehicle> {
     public Vehicle(Long userId, Long fleetId, String plate, String brand, String model,
                    Integer year, String responsible, String vin, String owner) {
         this.userId = requirePositive(userId, "userId");
-        this.fleetId = requirePositive(fleetId, "fleetId");
+        this.fleetId = requireNonNegative(fleetId, "fleetId");
         this.plate = normalizePlate(plate);
         this.brand = requireText(brand, "brand");
         this.model = requireText(model, "model");
@@ -38,7 +38,7 @@ public class Vehicle extends AbstractDomainAggregateRoot<Vehicle> {
     public void update(Long userId, Long fleetId, String plate, String brand, String model,
                        Integer year, String responsible, String vin, String owner) {
         this.userId = requirePositive(userId, "userId");
-        this.fleetId = requirePositive(fleetId, "fleetId");
+        this.fleetId = requireNonNegative(fleetId, "fleetId");
         this.plate = normalizePlate(plate);
         this.brand = requireText(brand, "brand");
         this.model = requireText(model, "model");
@@ -62,6 +62,11 @@ public class Vehicle extends AbstractDomainAggregateRoot<Vehicle> {
 
     private static Long requirePositive(Long value, String field) {
         if (value == null || value <= 0) throw new IllegalArgumentException(field + " must be positive");
+        return value;
+    }
+
+    private static Long requireNonNegative(Long value, String field) {
+        if (value == null || value < 0) throw new IllegalArgumentException(field + " must not be negative");
         return value;
     }
 

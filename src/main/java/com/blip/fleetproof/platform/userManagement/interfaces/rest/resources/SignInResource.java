@@ -5,6 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 
 public record SignInResource(
         @NotBlank @Email String email,
-        @NotBlank String passwordHash
+        @NotBlank String password
 ) {
 }
