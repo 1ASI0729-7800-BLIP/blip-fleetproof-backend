@@ -3,9 +3,12 @@ package com.blip.fleetproof.platform.vehicleinformation.interfaces.rest;
 import com.blip.fleetproof.platform.vehicleinformation.application.internal.VehicleApplicationService;
 import com.blip.fleetproof.platform.vehicleinformation.domain.model.aggregates.Vehicle;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import com.blip.fleetproof.platform.shared.interfaces.rest.security.RequestIdentity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,25 +30,33 @@ public class VehicleController {
     public VehicleController(VehicleApplicationService service) { this.service = service; }
 
     @GetMapping
-    public List<VehicleResource> getAll(@RequestParam(required = false) Long userId) {
-        return service.findAll(userId).stream().map(VehicleResource::from).toList();
+    public List<VehicleResource> getAll(HttpServletRequest request) {
+        return service.findAll(RequestIdentity.userId(request)).stream().map(VehicleResource::from).toList();
     }
 
     @GetMapping("/{id}")
-    public VehicleResource getById(@PathVariable Long id) { return VehicleResource.from(service.findById(id)); }
+    public VehicleResource getById(@PathVariable Long id, HttpServletRequest request) {
+        var vehicle = service.findById(id);
+        RequestIdentity.requireOwner(request, vehicle.getUserId());
+        return VehicleResource.from(vehicle);
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public VehicleResource create(@Valid @RequestBody VehicleRequest request) {
-        return VehicleResource.from(service.create(request.toDomain()));
+    public VehicleResource create(@Valid @RequestBody VehicleRequest resource, HttpServletRequest request) {
+        RequestIdentity.requireOwner(request, resource.userId());
+        return VehicleResource.from(service.create(resource.toDomain()));
     }
 
     @PutMapping("/{id}")
-    public VehicleResource update(@PathVariable Long id, @Valid @RequestBody VehicleRequest request) {
-        return VehicleResource.from(service.update(id, request.toDomain()));
+    public VehicleResource update(@PathVariable Long id, @Valid @RequestBody VehicleRequest resource,
+                                  HttpServletRequest request) {
+        RequestIdentity.requireOwner(request, resource.userId());
+        RequestIdentity.requireOwner(request, service.findById(id).getUserId());
+        return VehicleResource.from(service.update(id, resource.toDomain()));
     }
 
-    public record VehicleRequest(@NotNull @Positive Long userId, @NotNull @Positive Long fleetId,
+    public record VehicleRequest(@NotNull @Positive Long userId, @NotNull @PositiveOrZero Long fleetId,
                                  @NotBlank String plate, @NotBlank String brand, @NotBlank String model,
                                  @NotNull Integer year, @NotBlank String responsible, String vin, String owner) {
         Vehicle toDomain() { return new Vehicle(userId, fleetId, plate, brand, model, year, responsible, vin, owner); }
