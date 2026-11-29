@@ -2,7 +2,9 @@ package com.blip.fleetproof.platform.vehicleMonitoring.interfaces.rest;
 
 import com.blip.fleetproof.platform.vehicleMonitoring.domain.model.queries.GetAlertByIdQuery;
 import com.blip.fleetproof.platform.vehicleMonitoring.domain.model.queries.GetAlertsByUserIdQuery;
-import com.blip.fleetproof.platform.vehicleMonitoring.domain.model.queries.GetAllAlertsQuery;
+import com.blip.fleetproof.platform.shared.interfaces.rest.security.RequestIdentity;
+import jakarta.servlet.http.HttpServletRequest;
+import com.blip.fleetproof.platform.vehicleinformation.application.internal.VehicleApplicationService;
 import com.blip.fleetproof.platform.vehicleMonitoring.domain.services.AlertCommandService;
 import com.blip.fleetproof.platform.vehicleMonitoring.domain.services.AlertQueryService;
 import com.blip.fleetproof.platform.vehicleMonitoring.interfaces.rest.resources.AlertResource;
@@ -34,25 +36,28 @@ public class AlertsController {
 
     private final AlertCommandService alertCommandService;
     private final AlertQueryService alertQueryService;
+    private final VehicleApplicationService vehicleService;
 
-    public AlertsController(AlertCommandService alertCommandService, AlertQueryService alertQueryService) {
+    public AlertsController(AlertCommandService alertCommandService, AlertQueryService alertQueryService,
+                            VehicleApplicationService vehicleService) {
         this.alertCommandService = alertCommandService;
         this.alertQueryService = alertQueryService;
+        this.vehicleService = vehicleService;
     }
 
     @GetMapping
     @Operation(summary = "List alerts, optionally filtered by userId")
-    public List<AlertResource> getAlerts(@RequestParam(required = false) Long userId) {
-        var alerts = userId == null
-                ? alertQueryService.handle(new GetAllAlertsQuery())
-                : alertQueryService.handle(new GetAlertsByUserIdQuery(userId));
+    public List<AlertResource> getAlerts(@RequestParam(required = false) Long userId,
+                                         HttpServletRequest request) {
+        var alerts = alertQueryService.handle(new GetAlertsByUserIdQuery(RequestIdentity.userId(request)));
         return alerts.stream().map(AlertResourceFromEntityAssembler::toResourceFromEntity).toList();
     }
 
     @GetMapping("/{alertId}")
     @Operation(summary = "Get an alert by id")
-    public ResponseEntity<AlertResource> getAlertById(@PathVariable Long alertId) {
+    public ResponseEntity<AlertResource> getAlertById(@PathVariable Long alertId, HttpServletRequest request) {
         return alertQueryService.handle(new GetAlertByIdQuery(alertId))
+                .filter(item -> item.getUserId().equals(RequestIdentity.userId(request)))
                 .map(AlertResourceFromEntityAssembler::toResourceFromEntity)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -60,7 +65,10 @@ public class AlertsController {
 
     @PostMapping
     @Operation(summary = "Raise an alert")
-    public ResponseEntity<AlertResource> createAlert(@RequestBody CreateAlertResource resource) {
+    public ResponseEntity<AlertResource> createAlert(@RequestBody CreateAlertResource resource,
+                                                      HttpServletRequest request) {
+        RequestIdentity.requireOwner(request, resource.userId());
+        RequestIdentity.requireOwner(request, vehicleService.findById(resource.vehicleId()).getUserId());
         var command = CreateAlertCommandFromResourceAssembler.toCommandFromResource(resource);
         var alert = alertCommandService.handle(command);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -70,7 +78,13 @@ public class AlertsController {
     @PutMapping("/{alertId}")
     @Operation(summary = "Acknowledge an alert (status open -> reviewed)")
     public ResponseEntity<AlertResource> updateAlert(@PathVariable Long alertId,
-                                                     @RequestBody UpdateAlertResource resource) {
+                                                     @RequestBody UpdateAlertResource resource,
+                                                     HttpServletRequest request) {
+        RequestIdentity.requireOwner(request, resource.userId());
+        RequestIdentity.requireOwner(request, vehicleService.findById(resource.vehicleId()).getUserId());
+        var existing = alertQueryService.handle(new GetAlertByIdQuery(alertId));
+        if (existing.isEmpty() || !existing.get().getUserId().equals(RequestIdentity.userId(request)))
+            return ResponseEntity.notFound().build();
         var command = UpdateAlertCommandFromResourceAssembler.toCommandFromResource(alertId, resource);
         return alertCommandService.handle(command)
                 .map(AlertResourceFromEntityAssembler::toResourceFromEntity)
