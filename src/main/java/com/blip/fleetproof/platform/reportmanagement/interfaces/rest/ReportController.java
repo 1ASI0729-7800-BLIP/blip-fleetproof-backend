@@ -6,6 +6,9 @@ import com.blip.fleetproof.platform.reportmanagement.domain.model.aggregates.Veh
 import com.blip.fleetproof.platform.reportmanagement.domain.model.valueobjects.Finding;
 import com.blip.fleetproof.platform.reportmanagement.domain.model.valueobjects.SourceCheck;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import com.blip.fleetproof.platform.shared.interfaces.rest.security.RequestIdentity;
+import com.blip.fleetproof.platform.vehicleinformation.application.internal.VehicleApplicationService;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -15,13 +18,16 @@ import java.util.List;
 public class ReportController {
     private final ReportApplicationService service;
     private final ReportSourceAssessmentService sourceAssessmentService;
-    public ReportController(ReportApplicationService service, ReportSourceAssessmentService sourceAssessmentService) {
+    private final VehicleApplicationService vehicleService;
+    public ReportController(ReportApplicationService service, ReportSourceAssessmentService sourceAssessmentService,
+                            VehicleApplicationService vehicleService) {
         this.service = service;
         this.sourceAssessmentService = sourceAssessmentService;
+        this.vehicleService = vehicleService;
     }
-    @GetMapping public List<ReportResource> all(@RequestParam(required = false) Long userId, @RequestParam(required = false) Long vehicleId) { return service.findAll(userId, vehicleId).stream().map(ReportResource::from).toList(); }
-    @GetMapping("/{id}") public ReportResource one(@PathVariable Long id) { return ReportResource.from(service.findById(id)); }
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) public ReportResource create(@Valid @RequestBody ReportRequest r) { return ReportResource.from(service.create(r.domain())); }
+    @GetMapping public List<ReportResource> all(@RequestParam(required = false) Long vehicleId, HttpServletRequest request) { return service.findAll(RequestIdentity.userId(request), vehicleId).stream().map(ReportResource::from).toList(); }
+    @GetMapping("/{id}") public ReportResource one(@PathVariable Long id, HttpServletRequest request) { var report = service.findById(id); RequestIdentity.requireOwner(request, report.getUserId()); return ReportResource.from(report); }
+    @PostMapping @ResponseStatus(HttpStatus.CREATED) public ReportResource create(@Valid @RequestBody ReportRequest r, HttpServletRequest request) { RequestIdentity.requireOwner(request, r.userId()); RequestIdentity.requireOwner(request, vehicleService.findById(r.vehicleId()).getUserId()); return ReportResource.from(service.create(r.domain())); }
     @GetMapping("/source-checks")
     public List<SourceResource> sourceChecks(@RequestParam String plate, @RequestParam @Positive Integer version) {
         return sourceAssessmentService.assess(plate, version).stream().map(SourceResource::from).toList();
