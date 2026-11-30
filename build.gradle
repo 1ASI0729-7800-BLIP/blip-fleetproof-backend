@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.blip.fleetproof.platform'
-version = '0.0.1-SNAPSHOT'
+version = '4.0.0'
 description = 'FleetProof backend platform'
 
 java {
