@@ -41,7 +41,7 @@ public class ResolutionCaseController {
         return workflow.record(id, activity);
     }
     public record CaseRequest(@NotNull @Positive Long userId, @NotNull @Positive Long vehicleId, Long reportId,
-                              @NotBlank String findingId, @NotBlank String title, @NotBlank String responsible,
+                              String findingId, @NotBlank String title, @NotBlank String responsible,
                               @NotBlank String dueDate, @NotBlank String status, String evidence, String notes,
                               String createdAt) {
         ResolutionCase domain() { return new ResolutionCase(userId, vehicleId, reportId, findingId, title, responsible, dueDate, status, evidence, notes, createdAt); }
