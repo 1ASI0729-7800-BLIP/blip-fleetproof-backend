@@ -39,13 +39,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             unauthorized(response, "A Bearer access token is required");
             return;
         }
+        Long userId;
         try {
-            var claims = jwtService.verify(authorization.substring(7));
-            request.setAttribute(USER_ID_ATTRIBUTE, claims.userId());
-            chain.doFilter(request, response);
+            userId = jwtService.verify(authorization.substring(7)).userId();
         } catch (IllegalArgumentException exception) {
             unauthorized(response, exception.getMessage());
+            return;
         }
+        request.setAttribute(USER_ID_ATTRIBUTE, userId);
+        chain.doFilter(request, response);
     }
 
     private void unauthorized(HttpServletResponse response, String detail) throws IOException {

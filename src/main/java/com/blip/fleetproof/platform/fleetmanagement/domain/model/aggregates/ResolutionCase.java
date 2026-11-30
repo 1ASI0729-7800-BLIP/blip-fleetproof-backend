@@ -24,7 +24,8 @@ public class ResolutionCase extends AbstractDomainAggregateRoot<ResolutionCase> 
         if (userId == null || userId <= 0 || vehicleId == null || vehicleId <= 0)
             throw new IllegalArgumentException("userId and vehicleId must be positive");
         this.userId = userId; this.vehicleId = vehicleId; this.reportId = reportId;
-        this.findingId = required(findingId, "findingId"); this.title = required(title, "title");
+        this.findingId = reportId == null ? (findingId == null ? "" : findingId.trim()) : required(findingId, "findingId");
+        this.title = required(title, "title");
         update(responsible, dueDate, status, evidence, notes);
         this.createdAt = createdAt == null || createdAt.isBlank() ? Instant.now().toString() : createdAt;
     }
