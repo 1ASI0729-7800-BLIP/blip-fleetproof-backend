@@ -30,6 +30,7 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
                 : jpaRepository.findById(subscription.getId()).orElseThrow(() ->
                         new IllegalStateException("Subscription %d no longer exists".formatted(subscription.getId())));
         if (entity.getUserId() == null) entity.setUserId(subscription.getUserId());
+        entity.setVehicleId(subscription.getVehicleId());
         entity.setPlan(subscription.getPlan());
         entity.setVehicleLimit(subscription.getVehicleLimit());
         entity.setStatus(subscription.getStatus());
@@ -59,6 +60,6 @@ public class SubscriptionRepositoryAdapter implements SubscriptionRepository {
 
     private static Subscription toDomain(SubscriptionPersistenceEntity entity) {
         return Subscription.reconstitute(entity.getId(), entity.getUserId(), entity.getPlan(),
-                entity.getVehicleLimit(), entity.getStatus(), entity.getAmount());
+                entity.getVehicleLimit(), entity.getStatus(), entity.getAmount(), entity.getVehicleId());
     }
 }

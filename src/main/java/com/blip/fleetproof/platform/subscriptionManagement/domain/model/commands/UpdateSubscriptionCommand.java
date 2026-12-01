@@ -15,7 +15,7 @@ public record UpdateSubscriptionCommand(
         PlanFrequency plan,
         Integer vehicleLimit,
         SubscriptionStatus status,
-        BigDecimal amount) {
+        BigDecimal amount, Long vehicleId) {
 
     public UpdateSubscriptionCommand {
         if (subscriptionId == null || subscriptionId <= 0)

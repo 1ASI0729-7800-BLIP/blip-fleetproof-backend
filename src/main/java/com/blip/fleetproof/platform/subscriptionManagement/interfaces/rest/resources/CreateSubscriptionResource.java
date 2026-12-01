@@ -7,5 +7,5 @@ public record CreateSubscriptionResource(
         String plan,
         Integer vehicleLimit,
         String status,
-        BigDecimal amount) {
+        BigDecimal amount, Long vehicleId) {
 }

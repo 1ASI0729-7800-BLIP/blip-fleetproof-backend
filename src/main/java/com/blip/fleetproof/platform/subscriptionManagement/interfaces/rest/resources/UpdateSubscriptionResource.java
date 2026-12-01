@@ -11,5 +11,5 @@ public record UpdateSubscriptionResource(
         String plan,
         Integer vehicleLimit,
         String status,
-        BigDecimal amount) {
+        BigDecimal amount, Long vehicleId) {
 }

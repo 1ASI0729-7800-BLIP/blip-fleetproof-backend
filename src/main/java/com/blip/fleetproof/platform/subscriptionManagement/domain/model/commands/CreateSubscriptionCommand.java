@@ -14,7 +14,7 @@ public record CreateSubscriptionCommand(
         PlanFrequency plan,
         Integer vehicleLimit,
         SubscriptionStatus status,
-        BigDecimal amount) {
+        BigDecimal amount, Long vehicleId) {
 
     public CreateSubscriptionCommand {
         if (userId == null || userId <= 0) throw new IllegalArgumentException("userId must be a positive number");
