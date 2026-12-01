@@ -13,6 +13,6 @@ public final class SubscriptionResourceFromEntityAssembler {
     public static SubscriptionResource toResourceFromEntity(Subscription entity) {
         return new SubscriptionResource(entity.getId(), entity.getUserId(),
                 EnumValueParser.format(entity.getPlan()), entity.getVehicleLimit(),
-                EnumValueParser.format(entity.getStatus()), entity.getAmount());
+                EnumValueParser.format(entity.getStatus()), entity.getAmount(), entity.getVehicleId());
     }
 }

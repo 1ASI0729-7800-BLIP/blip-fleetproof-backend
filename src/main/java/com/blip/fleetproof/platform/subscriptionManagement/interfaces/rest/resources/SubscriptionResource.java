@@ -13,5 +13,5 @@ public record SubscriptionResource(
         String plan,
         Integer vehicleLimit,
         String status,
-        @JsonInclude(JsonInclude.Include.NON_NULL) BigDecimal amount) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) BigDecimal amount, Long vehicleId) {
 }

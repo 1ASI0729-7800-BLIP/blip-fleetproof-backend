@@ -17,11 +17,14 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @Entity
-@Table(name = "subscriptions", indexes = @Index(name = "idx_subscriptions_user_id", columnList = "user_id"))
+@Table(name = "subscriptions", uniqueConstraints = @jakarta.persistence.UniqueConstraint(name = "uq_subscription_owner_vehicle", columnNames = {"user_id", "vehicle_id"}), indexes = @Index(name = "idx_subscriptions_user_id", columnList = "user_id"))
 public class SubscriptionPersistenceEntity extends AuditableAbstractPersistenceEntity {
 
     @Column(name = "user_id", nullable = false, updatable = false)
     private Long userId;
+
+    @Column(name = "vehicle_id")
+    private Long vehicleId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

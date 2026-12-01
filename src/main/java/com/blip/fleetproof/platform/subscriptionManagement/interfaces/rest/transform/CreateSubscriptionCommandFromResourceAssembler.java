@@ -17,6 +17,6 @@ public final class CreateSubscriptionCommandFromResourceAssembler {
                 EnumValueParser.parse(PlanFrequency.class, resource.plan(), "plan"),
                 resource.vehicleLimit(),
                 EnumValueParser.parse(SubscriptionStatus.class, resource.status(), "status"),
-                resource.amount());
+                resource.amount(), resource.vehicleId());
     }
 }

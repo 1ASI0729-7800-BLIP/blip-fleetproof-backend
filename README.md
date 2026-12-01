@@ -88,3 +88,11 @@ Temperature, maximum speed, minimum battery voltage and harsh movement are evalu
 The incident actions are `ASSIGN`, `CONTACT_DRIVER`, `DRIVER_RESPONDED`, `DRIVER_NO_RESPONSE`, `ESCALATE`, `REQUEST_ASSISTANCE`, `RECORD_SOLUTION`, `RESOLVE` and `CLOSE`. Every action is persisted with actor, responsible person, description and timestamp. A case must be resolved before it can be closed.
 
 Import [`docs/FleetProof-IoT.postman_collection.json`](docs/FleetProof-IoT.postman_collection.json) into Postman. Create a user, fleet and vehicle first, set the collection variables, then execute the requests in numeric order. Route-deviation detection is intentionally not claimed: the current domain has no expected-route or geofence model against which GPS positions can be evaluated.
+
+## Per-plate monitoring subscriptions
+
+Each subscription now includes `vehicleId` and covers one plate. The account may hold multiple subscriptions with different weekly, monthly or annual frequencies. Personal prices are PEN 9.00, 25.00 and 190.00 per plate and period. Company accounts qualify for 20% off after registering at least five vehicles: PEN 7.20, 20.00 and 152.00. The server validates ownership, the registered vehicle count and the submitted tariff. Discounts apply when a plan is confirmed; existing amounts are not retroactively changed.
+
+Deploy backend and frontend together. With `JPA_DDL_AUTO=update`, Hibernate adds nullable `subscriptions.vehicle_id` and a unique `(user_id, vehicle_id)` constraint. Existing rows retain null linkage until the user explicitly assigns their previous plan to a plate. No subscription rows are deleted. If automatic schema updates are disabled, apply those two additive schema changes before deploying.
+
+Starting or resuming periodic monitoring requires an active plan for that plate. A background task checks active monitorings every minute, creates the first report on its next pass and then uses the last completed cycle plus the plate's calendar week/month/year. Reports appear in the existing report history; no email or external payment provider is introduced. Paused monitorings are skipped. `app.monitoring.poll-milliseconds` optionally controls the polling interval. User-row locking and an atomic report/cycle transaction prevent duplicate scheduler runs for the same account across instances.
